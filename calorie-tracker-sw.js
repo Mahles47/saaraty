@@ -23,7 +23,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = e.request.url;
   // Gemini API أو أي طلب غير GET: شبكة مباشرة من غير كاش
-  if (e.request.method !== "GET" || url.includes("generativelanguage.googleapis.com")) return;
+  if (e.request.method !== "GET" || url.includes("generativelanguage.googleapis.com") || url.includes("api.aladhan.com")) return;
   // صفحات التنقل: جرب الشبكة الأول وحدّث الكاش، ولو مفيش نت ارجع للكاش
   if (e.request.mode === "navigate") {
     e.respondWith(
