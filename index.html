@@ -559,8 +559,7 @@ function renderProgress(){
   if(projected <= s.goal){
     hint.textContent = "مبروك! وصلت لهدفك 🎉";
   }else{
-    hint.textContent = "فاضل "+(Math.round(remainingKg*10)/10)+" كجم (حوالي "+fmt(remainingKg*KCAL_PER_KG)+" سعر عجز) للهدف. " +
-      "وزنك المقاس دلوقتي: "+s.weight+" كجم.";
+    hint.textContent = "فاضل "+(Math.round(remainingKg*10)/10)+" كجم (حوالي "+fmt(remainingKg*KCAL_PER_KG)+" سعر عجز) للهدف.";
   }
 }
 
