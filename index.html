@@ -101,6 +101,7 @@
   .hint{font-size:11px; color:var(--muted); margin-top:5px; line-height:1.6;}
   .day-item{background:var(--card2); border-radius:12px; padding:11px 12px; margin-bottom:8px;}
   .day-item .d-head{display:flex; justify-content:space-between; font-size:13px; font-weight:700;}
+  .hdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-inline-end:6px;vertical-align:baseline;}.hnone{color:var(--muted);font-weight:400;font-size:12px;}.d-rt{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;font-weight:700;margin-top:7px;padding-top:7px;border-top:1px solid var(--border);}.d-rt .hbar{flex:0 0 38%;height:6px;border-radius:4px;background:#ffffff1c;overflow:hidden;}.d-rt .hbar i{display:block;height:100%;background:currentColor;border-radius:4px;}
   .day-item .d-sub{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:5px;}
   .empty{font-size:13px; color:var(--muted); text-align:center; padding:8px 0;}
   .spinner{
@@ -563,19 +564,42 @@ function renderProgress(){
   }
 }
 
+function routineDays(){
+  try{
+    const r=JSON.parse(localStorage.getItem("saaraty_routine_v1"));
+    if(r&&r.days&&typeof r.days==="object") return r.days;
+  }catch(e){}
+  return {};
+}
+const RT_MODE_NAMES={normal:"عادي",busy:"زحمة",friday:"جمعة",off:"إجازة البيت"};
+function rtLevel(p){ return p>=75?"green":(p>=50?"amber":"red"); }
 function renderHistory(){
   const list = document.getElementById("historyList");
-  const keys = Object.keys(state.days).filter(k=>k<today()).sort().reverse();
+  const rd = routineDays(), t = today();
+  const rkeys = Object.keys(rd).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&k<t&&rd[k]&&rd[k].mode);
+  const keys = Array.from(new Set(Object.keys(state.days).filter(k=>k<t).concat(rkeys))).sort().reverse();
   if(!keys.length){ list.innerHTML = '<div class="empty">لسه مفيش أيام سابقة</div>'; return; }
   let html = "";
   for(const k of keys){
     const dt = new Date(k+"T12:00:00");
     const name = dt.toLocaleDateString("ar-EG",{weekday:"long", day:"numeric", month:"long"});
-    const net = state.days[k].finalNet ?? dayNet(k);
-    const out = (state.days[k].finalBmr ?? state.settings.bmr ?? 0) + (state.days[k].burn || 0);
-    html += '<div class="day-item"><div class="d-head"><span>'+name+'</span>' +
-      '<span class="'+(net>=0?"green":"red")+'">'+fmt(net)+' عجز</span></div>' +
-      '<div class="d-sub"><span>اتاكل: '+fmt(dayEaten(k))+'</span><span>احترق: '+fmt(out)+'</span></div></div>';
+    let head, sub = "";
+    if(state.days[k]){
+      const net = state.days[k].finalNet ?? dayNet(k);
+      const out = (state.days[k].finalBmr ?? state.settings.bmr ?? 0) + (state.days[k].burn || 0);
+      const c = net>=0?"green":"red";
+      head = '<span class="'+c+'"><i class="hdot"></i>'+fmt(net)+' عجز</span>';
+      sub = '<div class="d-sub"><span>اتاكل: '+fmt(dayEaten(k))+'</span><span>احترق: '+fmt(out)+'</span></div>';
+    }else{
+      head = '<span class="hnone">من غير أكل مسجل</span>';
+    }
+    let rt = "";
+    const r = rd[k];
+    if(r&&r.mode){
+      const p = Math.max(0,Math.min(100,Math.round(Number(r.pct)||0))), c = rtLevel(p);
+      rt = '<div class="d-rt '+c+'"><span><i class="hdot"></i>الروتين: '+p+'% · '+(RT_MODE_NAMES[r.mode]||"")+'</span><span class="hbar"><i style="width:'+p+'%"></i></span></div>';
+    }
+    html += '<div class="day-item"><div class="d-head"><span>'+name+'</span>'+head+'</div>'+sub+rt+'</div>';
   }
   list.innerHTML = html;
 }
@@ -747,12 +771,16 @@ function validateBackup(file){
       }
     }
   }
+  if(data.routine!==undefined&&(!plain(data.routine)||!plain(data.routine.days)||Object.keys(data.routine.days).length>40000))throw Error('invalid');
+  if(data.prayers!==undefined&&!plain(data.prayers))throw Error('invalid');
   delete s.apiKey;
   return data;
 }
 function exportBackup(){
   try{
     const data=JSON.parse(JSON.stringify(state));delete data.settings.apiKey;
+    try{const rr=JSON.parse(localStorage.getItem('saaraty_routine_v1'));if(rr&&rr.days)data.routine=rr;}catch(e){}
+    try{const pp=JSON.parse(localStorage.getItem('saaraty_prayers_v1'));if(pp&&typeof pp==='object'&&!Array.isArray(pp))data.prayers=pp;}catch(e){}
     const file={app:'caldef',format:1,exportedAt:new Date().toISOString(),data};validateBackup(file);
     const url=URL.createObjectURL(new Blob([JSON.stringify(file,null,2)],{type:'application/json'}));
     const a=document.createElement('a');a.href=url;a.download='caldef-backup-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
@@ -765,10 +793,13 @@ async function importBackup(event){
   try{
     if(file.size>5*1024*1024)throw Error('invalid');
     const data=validateBackup(JSON.parse(await file.text()));
+    const impRoutine=data.routine,impPrayers=data.prayers;delete data.routine;delete data.prayers;
     if(!confirm('استيراد '+Object.keys(data.days).length+' يوم مسجل؟ البيانات الموجودة هتتستبدل بالكامل، مش هتتدمج. صدّر نسخة منها الأول لو محتاجها. مفتاح Gemini المحفوظ هنا مش هيتغير.'))return;
     data.settings.apiKey=state.settings.apiKey||'';
     // Write successfully before replacing in-memory state.
-    localStorage.setItem(LS_KEY,JSON.stringify(data));state=data;displayedDay=today();closeSettings();renderAll();
+    localStorage.setItem(LS_KEY,JSON.stringify(data));state=data;
+    try{if(impRoutine!==undefined)localStorage.setItem('saaraty_routine_v1',JSON.stringify(impRoutine));if(impPrayers!==undefined)localStorage.setItem('saaraty_prayers_v1',JSON.stringify(impPrayers));if((impRoutine!==undefined||impPrayers!==undefined)&&window.saarRoutineReload)window.saarRoutineReload();}catch(e){}
+    displayedDay=today();closeSettings();renderAll();
     toast('تم استيراد البيانات'+(state.settings.apiKey?'':'، أضف مفتاح Gemini من الإعدادات لحساب الوجبات')+' ✅',true);
   }catch(e){toast('الملف غير صالح أو تعذر حفظه. بياناتك لم تتغير.',false);}
   finally{input.value='';}
@@ -798,6 +829,7 @@ syncHeaderSpace();
 document.querySelectorAll("[data-page]").forEach(btn=>btn.addEventListener("click",()=>{
   document.querySelectorAll(".page").forEach(page=>page.hidden = page.id !== "page-"+btn.dataset.page);
   document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current", b===btn ? "page" : "false"));
+  if(btn.dataset.page==="history") renderHistory();
   window.scrollTo(0,0);
 }));
 document.getElementById("saveWeightBtn").addEventListener("click",()=>{
@@ -889,8 +921,8 @@ function plan(mode,T){
   const resI=P("res_isha","تمرين المقاومة بعد العشاء",T.isha,1440,NOTE_RES);
   if(mode==="normal") return [
     fajr,resF(480),am(510),
-    P("english","إنجليزي من التطبيق",360,510,"20 دقيقة"),
-    P("walk1","المشي الأول (الصبح)",380,480,"8 كم"),
+    P("english","إنجليزي من التطبيق",360,1440,"20 دقيقة"),
+    P("walk1","المشي الأول (الصبح)",380,540,"8 كم"),
     dhuhr,asr,resA,
     P("walk2","المشي التاني (العصر)",T.asr+45,T.maghrib,"8 كم"),
     mag,isha,resI,
@@ -898,8 +930,8 @@ function plan(mode,T){
   if(mode==="busy") return [
     fajr,am(510),dhuhr,asr,mag,isha,
     P("rus","روسي",T.isha,1320,"10 دقايق، ثابت"),
-    P("walk1","المشي الأول (الصبح)",380,480,"8 كم، حاول لو فيه وقت",true),
-    P("english","إنجليزي من التطبيق",360,720,"10 دقايق لو فيه وقت",true),
+    P("walk1","المشي الأول (الصبح)",380,540,"8 كم، حاول لو فيه وقت",true),
+    P("english","إنجليزي من التطبيق",360,1440,"10 دقايق لو فيه وقت",true),
     P("walk2","المشي التاني (العصر)",T.asr+45,T.maghrib,"8 كم، أول حاجة تتسيب",true)];
   if(mode==="friday") return [
     fajr,resF(T.dhuhr),am(T.dhuhr),
@@ -952,7 +984,7 @@ function render(){
   let h="";
   if(!items.length){
     h='<div class="card"><div class="rt-empty">قايمة إجازة البيت لسه ما اتجهزتش.<br>لاحقا.</div></div>';
-    body.innerHTML=h; renderHist(body,k); return;
+    body.innerHTML=h; return;
   }
   const core=items.filter(i=>!i.bonus), bonus=items.filter(i=>i.bonus);
   const nd=core.filter(i=>done[i.id]).length;
@@ -969,19 +1001,8 @@ function render(){
   if(bonus.length) h+='<div class="rt-sec">إضافي لو فيه وقت، مش داخل في النسبة</div>'+bonus.map(row).join("");
   h+='</div>';
   h+='<div class="card"><div class="rt-pt"><span>الفجر<b>'+fmt(T.fajr).replace(/ .*/,"")+'</b></span><span>الظهر<b>'+fmt(T.dhuhr).replace(/ .*/,"")+'</b></span><span>العصر<b>'+fmt(T.asr).replace(/ .*/,"")+'</b></span><span>المغرب<b>'+fmt(T.maghrib).replace(/ .*/,"")+'</b></span><span>العشاء<b>'+fmt(T.isha).replace(/ .*/,"")+'</b></span></div></div>';
-  body.innerHTML=h; renderHist(body,k);
+  body.innerHTML=h;
   if(confettiNext&&p===100){ confettiNext=false; confetti(); } else confettiNext=false;
-}
-function renderHist(body,k){
-  const keys=Object.keys(S.days).filter(x=>x<k&&S.days[x].mode).sort().reverse().slice(0,30);
-  let h='<div class="card"><h2>الأيام السابقة</h2>';
-  if(!keys.length) h+='<div class="rt-empty" style="padding:10px 0">لسه مفيش أيام سابقة</div>';
-  for(const x of keys){
-    const r=S.days[x], dt=new Date(x+"T12:00:00"), mn=(MODES.find(m=>m.id===r.mode)||{}).n||"";
-    const p=pctOf(r.mode,r.done||{},timesFor(x));
-    h+='<div class="rt-hist"><div><div class="rt-hist-n">'+dt.toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"})+'<small>'+mn+'</small></div><div class="rt-bar"><i style="width:'+p+'%"></i></div></div><div class="rt-hist-p">'+p+'%</div></div>';
-  }
-  body.insertAdjacentHTML("beforeend",h+'</div>');
 }
 function touch(){ const d=nowD(), k=dk(d), r=dayRec(k,true); if(!r.mode) r.mode=defaultMode(d); return r; }
 document.addEventListener("click",e=>{
@@ -994,6 +1015,7 @@ document.addEventListener("click",e=>{
     confettiNext=r.pct===100&&!!r.done[id]; saveS(); render();
   }
 });
+window.saarRoutineReload=function(){ S=loadS(); try{ PC=JSON.parse(localStorage.getItem(PT_KEY))||{}; }catch(e){ PC={}; } render(); };
 render(); prefetch();
 let lastKey=dk(nowD()), lastMin=-1;
 setInterval(()=>{ const d=nowD(); const mm=d.getHours()*60+d.getMinutes(); if(mm!==lastMin||dk(d)!==lastKey){ lastMin=mm; lastKey=dk(d); render(); } },15000);
