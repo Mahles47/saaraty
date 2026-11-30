@@ -161,6 +161,46 @@ input[type=text],input[type=number],input[type=password],textarea{background:#0b
 #journeyFill{position:absolute;right:0;top:0;height:100%;border-radius:20px;background:linear-gradient(to left,#27bce7,#5bffd0);box-shadow:0 0 9px #54efbd45;}
 #journeyMarker{position:absolute;top:50%;height:8px;width:8px;background:#e5fff5;border:2px solid #5bffd0;border-radius:50%;transform:translate(50%,-50%);box-shadow:0 0 7px #54efbd80;}
 .backup-section{border-top:1px solid #7ccbea33;padding-top:12px;margin-bottom:16px;}.backup-section .row{gap:8px;margin-bottom:8px;}.backup-section button{flex:1;}.modal{max-height:calc(100dvh - 32px);overflow-y:auto;}
+
+/* ===== روتين اليوم (إضافة جديدة، مفيش تعديل في اللي فات) ===== */
+.bottom-nav{grid-template-columns:repeat(5,1fr)!important;gap:2px!important;padding-inline:6px!important;}
+.bottom-nav button{font-size:9.5px!important;}
+.rt-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
+.rt-mode{font-family:inherit;font-size:13px;font-weight:700;color:var(--muted);background:#0b2237;border:1px solid #6eadd433;border-radius:14px;padding:12px 6px;cursor:pointer;transition:background .2s,color .2s,border-color .2s;}
+.rt-mode[aria-pressed=true]{background:linear-gradient(135deg,#176753,#124e4b);color:#8effd9;border-color:#56f2bd60;box-shadow:0 2px 14px #34edbb15;}
+.rt-sum{position:relative;overflow:hidden;text-align:center;}
+.rt-pct{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent);line-height:1.2;letter-spacing:-1px;}
+.rt-bar{height:6px;border-radius:20px;background:#326078;margin:10px 0 12px;overflow:hidden;direction:rtl;}
+.rt-bar>i{display:block;height:100%;border-radius:20px;background:linear-gradient(to left,#27bce7,#5bffd0);transition:width .5s;}
+.rt-msg{font-size:13px;line-height:1.9;color:#e9f9ff;min-height:24px;}
+.rt-stats{font-size:11px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums;}
+.rt-sum.full{border-color:#56f2bd88;box-shadow:0 0 28px #56f2bd33;}
+.rt-sec{font-size:12px;color:var(--muted);margin:14px 0 4px;font-weight:700;}
+.rt-item{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #9cddc719;}
+.rt-item:last-child{border-bottom:0;}
+.rt-chk{width:30px;height:30px;border-radius:50%;border:2px solid #6eadd477;background:transparent;color:#063c30;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;transition:background .2s,border-color .2s;}
+.rt-chk .glyph{width:17px;height:17px;stroke-width:2.6;opacity:0;}
+.rt-item.done .rt-chk{background:var(--accent);border-color:var(--accent);}
+.rt-item.done .rt-chk .glyph{opacity:1;}
+.rt-name{font-size:13px;font-weight:700;line-height:1.6;color:#edf9ff;}
+.rt-det{font-size:11px;line-height:1.7;color:#a4b7bc;}
+.rt-time{font-size:11px;color:var(--muted);text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.rt-tag{display:block;font-size:10px;font-weight:700;margin-top:2px;}
+.rt-item.missed{opacity:.6;}.rt-item.missed .rt-chk{border-color:#f3a59e66;cursor:default;}.rt-item.missed .rt-tag{color:var(--red);}
+.rt-item.wait .rt-chk{border-style:dashed;opacity:.5;cursor:default;}.rt-item.wait .rt-name{color:#bad1e1;}
+.rt-item.done .rt-name{color:#9fe9cf;}
+.rt-pt{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;}
+.rt-pt b{display:block;font-size:12px;color:#e9f9ff;margin-top:2px;}
+.rt-empty{text-align:center;color:var(--muted);font-size:13px;padding:26px 0;line-height:1.9;}
+.rt-hist{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #9cddc719;}
+.rt-hist:last-child{border-bottom:0;}
+.rt-hist .rt-bar{margin:6px 0 0;height:5px;}
+.rt-hist-n{font-size:12px;font-weight:700;color:#edf9ff;}.rt-hist-n small{color:var(--muted);font-weight:400;margin-inline-start:6px;}
+.rt-hist-p{font-size:14px;font-weight:700;color:var(--accent);text-align:end;font-variant-numeric:tabular-nums;}
+.rt-conf{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.rt-conf span{position:absolute;top:-10px;width:7px;height:11px;border-radius:2px;animation:rtfall 1.7s ease-in forwards;}
+@keyframes rtfall{to{transform:translateY(260px) rotate(540deg);opacity:0;}}
+@media(prefers-reduced-motion:reduce){.rt-conf span{animation:none;opacity:0;}}
 </style>
 </head>
 <body>
@@ -194,8 +234,13 @@ input[type=text],input[type=number],input[type=password],textarea{background:#0b
  </section>
  <section class="page" id="page-details" hidden><h2 class="page-title">تفاصيل سعرات النهاردة</h2><div class="card" id="invoice"></div></section>
  <section class="page" id="page-history" hidden><h2 class="page-title">سجل الأيام السابقة</h2><div class="card"><div id="historyList"></div></div></section>
+ <section class="page" id="page-routine" hidden>
+  <h2 class="page-title">روتين اليوم</h2>
+  <div class="rt-modes" id="rtModes"></div>
+  <div id="rtBody"></div>
+ </section>
 </main>
-<nav class="bottom-nav" aria-label="التنقل الرئيسي"><button data-page="home" aria-current="page"><span><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v11h14V10M10 21v-7h4v7"/></svg></span>الرئيسية</button><button data-page="chart"><span><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M5 8l5 4 4-3 6 8"/></svg></span>الرسم البياني</button><button data-page="details"><span><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/></svg></span>التفاصيل</button><button data-page="history"><span><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6M12 7v5l3 2"/></svg></span>سجل الأيام</button></nav>
+<nav class="bottom-nav" aria-label="التنقل الرئيسي"><button data-page="home" aria-current="page"><span><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v11h14V10M10 21v-7h4v7"/></svg></span>الرئيسية</button><button data-page="chart"><span><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M5 8l5 4 4-3 6 8"/></svg></span>الرسم البياني</button><button data-page="details"><span><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/></svg></span>التفاصيل</button><button data-page="history"><span><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6M12 7v5l3 2"/></svg></span>سجل الأيام</button><button data-page="routine"><span><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6.5l1.5 1.5 2.5-3M3.5 12.5 5 14l2.5-3M3.5 18.5 5 20l2.5-3"/></svg></span>الروتين</button></nav>
 <div class="toast" id="toast"></div>
 <!-- Settings -->
 <div class="modal-overlay" id="settingsOverlay">
@@ -778,6 +823,184 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     });
   });
 }
+</script>
+<script>
+"use strict";
+// روتين اليوم: تخزين منفصل تماما (مفتاح جديد) ومفيش أي لمس لبيانات السعرات.
+(function(){
+const KEY="saaraty_routine_v1", PT_KEY="saaraty_prayers_v1";
+const LAT=25.0676, LON=34.8789; // مرسى علم
+const PT_FALLBACK={"2026-12-01":["04:41","06:08","11:29","14:30","16:50","18:09"],"2026-12-02":["04:41","06:09","11:30","14:31","16:50","18:09"],"2026-12-03":["04:42","06:10","11:30","14:31","16:50","18:09"],"2026-12-04":["04:43","06:11","11:31","14:31","16:51","18:09"],"2026-12-05":["04:43","06:11","11:31","14:31","16:51","18:09"],"2026-12-06":["04:44","06:12","11:31","14:31","16:51","18:10"],"2026-12-07":["04:45","06:13","11:32","14:31","16:51","18:10"],"2026-12-08":["04:45","06:13","11:32","14:32","16:51","18:10"],"2026-12-09":["04:46","06:14","11:33","14:32","16:51","18:10"],"2026-12-10":["04:46","06:15","11:33","14:32","16:52","18:11"],"2026-12-11":["04:47","06:15","11:34","14:32","16:52","18:11"],"2026-12-12":["04:48","06:16","11:34","14:33","16:52","18:11"],"2026-12-13":["04:48","06:17","11:35","14:33","16:53","18:12"],"2026-12-14":["04:49","06:17","11:35","14:33","16:53","18:12"],"2026-12-15":["04:49","06:18","11:36","14:34","16:53","18:13"],"2026-12-16":["04:50","06:18","11:36","14:34","16:54","18:13"],"2026-12-17":["04:50","06:19","11:37","14:35","16:54","18:13"],"2026-12-18":["04:51","06:19","11:37","14:35","16:55","18:14"],"2026-12-19":["04:51","06:20","11:38","14:35","16:55","18:14"],"2026-12-20":["04:52","06:21","11:38","14:36","16:55","18:15"],"2026-12-21":["04:52","06:21","11:38","14:36","16:56","18:15"],"2026-12-22":["04:53","06:22","11:39","14:37","16:56","18:16"],"2026-12-23":["04:53","06:22","11:39","14:37","16:57","18:16"],"2026-12-24":["04:54","06:23","11:40","14:38","16:57","18:17"],"2026-12-25":["04:54","06:23","11:40","14:38","16:58","18:17"],"2026-12-26":["04:55","06:23","11:41","14:39","16:59","18:18"],"2026-12-27":["04:55","06:24","11:41","14:39","16:59","18:18"],"2026-12-28":["04:56","06:24","11:42","14:40","17:00","18:19"],"2026-12-29":["04:56","06:25","11:42","14:40","17:00","18:20"],"2026-12-30":["04:56","06:25","11:43","14:41","17:01","18:20"],"2026-12-31":["04:57","06:25","11:43","14:42","17:02","18:21"],"2027-01-01":["04:57","06:26","11:44","14:42","17:02","18:21"],"2027-01-02":["04:58","06:26","11:44","14:43","17:03","18:22"],"2027-01-03":["04:58","06:26","11:45","14:44","17:04","18:23"],"2027-01-04":["04:58","06:26","11:45","14:44","17:04","18:23"],"2027-01-05":["04:58","06:27","11:46","14:45","17:05","18:24"],"2027-01-06":["04:59","06:27","11:46","14:45","17:06","18:24"],"2027-01-07":["04:59","06:27","11:47","14:46","17:06","18:25"],"2027-01-08":["04:59","06:27","11:47","14:47","17:07","18:26"],"2027-01-09":["04:59","06:27","11:47","14:47","17:08","18:26"],"2027-01-10":["05:00","06:27","11:48","14:48","17:09","18:27"],"2027-01-11":["05:00","06:27","11:48","14:49","17:09","18:28"],"2027-01-12":["05:00","06:27","11:49","14:49","17:10","18:28"],"2027-01-13":["05:00","06:27","11:49","14:50","17:11","18:29"],"2027-01-14":["05:00","06:27","11:49","14:51","17:12","18:30"],"2027-01-15":["05:00","06:27","11:50","14:51","17:12","18:30"],"2027-01-16":["05:00","06:27","11:50","14:52","17:13","18:31"],"2027-01-17":["05:00","06:27","11:50","14:53","17:14","18:32"],"2027-01-18":["05:00","06:27","11:51","14:53","17:15","18:32"],"2027-01-19":["05:00","06:27","11:51","14:54","17:15","18:33"],"2027-01-20":["05:00","06:27","11:51","14:55","17:16","18:34"],"2027-01-21":["05:00","06:27","11:52","14:55","17:17","18:34"],"2027-01-22":["05:00","06:27","11:52","14:56","17:18","18:35"],"2027-01-23":["05:00","06:26","11:52","14:56","17:18","18:35"],"2027-01-24":["05:00","06:26","11:52","14:57","17:19","18:36"],"2027-01-25":["05:00","06:26","11:53","14:58","17:20","18:37"],"2027-01-26":["05:00","06:26","11:53","14:58","17:21","18:37"],"2027-01-27":["04:59","06:25","11:53","14:59","17:21","18:38"],"2027-01-28":["04:59","06:25","11:53","15:00","17:22","18:39"],"2027-01-29":["04:59","06:25","11:54","15:00","17:23","18:39"],"2027-01-30":["04:59","06:24","11:54","15:01","17:23","18:40"],"2027-01-31":["04:58","06:24","11:54","15:01","17:24","18:40"]};
+const MODES=[{id:"normal",n:"عادي"},{id:"busy",n:"زحمة"},{id:"friday",n:"جمعة"},{id:"off",n:"إجازة البيت"}];
+const CHECK='<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const pad=n=>String(n).padStart(2,"0");
+const nowD=()=>window.__rtNow?new Date(window.__rtNow):new Date();
+const dk=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const hm=s=>{const p=s.split(":");return (+p[0])*60+(+p[1]);};
+function fmt(m){ if(m>=1440) return "12:00 ص"; const h=Math.floor(m/60),mi=m%60; return ((h%12)||12)+":"+pad(mi)+" "+(h<12?"ص":"م"); }
+
+function loadS(){ try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.days) return s; }catch(e){} return {v:1,days:{},lastMode:null}; }
+let S=loadS();
+function saveS(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+let PC={}; try{ PC=JSON.parse(localStorage.getItem(PT_KEY))||{}; }catch(e){ PC={}; }
+
+// مواعيد الصلاة: كاش من الإنترنت، وبعده جدول مدمج في التطبيق، وبعده أقرب يوم معروف.
+function timesFor(k){
+  let a=PC[k]||PT_FALLBACK[k], approx=false;
+  if(!a){
+    const ks=Object.keys(Object.assign({},PT_FALLBACK,PC)).sort();
+    let best=null; for(const x of ks){ if(!best||Math.abs(new Date(x)-new Date(k))<Math.abs(new Date(best)-new Date(k))) best=x; }
+    a=PC[best]||PT_FALLBACK[best]; approx=true;
+  }
+  const m=a.map(hm);
+  return {fajr:m[0],sunrise:m[1],dhuhr:m[2],asr:m[3],maghrib:m[4],isha:m[5],approx};
+}
+async function prefetch(){
+  const d=nowD(); let changed=false;
+  for(let i=0;i<2;i++){
+    const t=new Date(d.getFullYear(),d.getMonth()+i,1), y=t.getFullYear(), mo=t.getMonth()+1;
+    const probe=y+"-"+pad(mo)+"-15";
+    if(PC[probe]) continue;
+    try{
+      const r=await fetch("https://api.aladhan.com/v1/calendar/"+y+"/"+mo+"?latitude="+LAT+"&longitude="+LON+"&method=5&timezonestring=Africa/Cairo");
+      if(!r.ok) continue;
+      const j=await r.json();
+      for(const x of j.data){
+        const g=x.date.gregorian.date.split("-"), tm=x.timings;
+        PC[g[2]+"-"+g[1]+"-"+g[0]]=["Fajr","Sunrise","Dhuhr","Asr","Maghrib","Isha"].map(n=>String(tm[n]).slice(0,5));
+      }
+      changed=true;
+    }catch(e){}
+  }
+  if(changed){ try{ localStorage.setItem(PT_KEY,JSON.stringify(PC)); }catch(e){} render(); }
+}
+
+const NOTE_RES="ضغط وبطن وسكوات، أقل من 3 دقايق";
+function plan(mode,T){
+  const P=(id,n,s,e,det,bonus)=>({id,n,s,e,det,bonus:!!bonus});
+  const fajr=P("fajr","صلاة الفجر وأذكارها",T.fajr,T.sunrise);
+  const dhuhr=P("dhuhr","صلاة الظهر وأذكارها",T.dhuhr,T.asr);
+  const asr=P("asr","صلاة العصر وأذكارها",T.asr,T.maghrib);
+  const mag=P("maghrib","صلاة المغرب وأذكار المساء",T.maghrib,T.isha);
+  const isha=P("isha","صلاة العشاء والوتر",T.isha,1440);
+  const am=(e)=>P("am","أذكار الصباح وورد القرآن",T.fajr,e);
+  const resF=(e)=>P("res_fajr","تمرين المقاومة بعد الفجر",T.fajr,e,NOTE_RES);
+  const resA=P("res_asr","تمرين المقاومة بعد العصر",T.asr,T.maghrib,NOTE_RES);
+  const resI=P("res_isha","تمرين المقاومة بعد العشاء",T.isha,1440,NOTE_RES);
+  if(mode==="normal") return [
+    fajr,resF(480),am(510),
+    P("english","إنجليزي من التطبيق",360,510,"20 دقيقة"),
+    P("walk1","المشي الأول (الصبح)",380,480,"8 كم"),
+    dhuhr,asr,resA,
+    P("walk2","المشي التاني (العصر)",T.asr+45,T.maghrib,"8 كم"),
+    mag,isha,resI,
+    P("rus","روسي",T.isha,1320,"15 دقيقة بتايمر")];
+  if(mode==="busy") return [
+    fajr,am(510),dhuhr,asr,mag,isha,
+    P("rus","روسي",T.isha,1320,"10 دقايق، ثابت"),
+    P("walk1","المشي الأول (الصبح)",380,480,"8 كم، حاول لو فيه وقت",true),
+    P("english","إنجليزي من التطبيق",360,720,"10 دقايق لو فيه وقت",true),
+    P("walk2","المشي التاني (العصر)",T.asr+45,T.maghrib,"8 كم، أول حاجة تتسيب",true)];
+  if(mode==="friday") return [
+    fajr,resF(T.dhuhr),am(T.dhuhr),
+    P("dhuhr","صلاة الجمعة وأذكارها",T.dhuhr,T.asr,"على ميعاد المسجد"),
+    asr,resA,
+    P("walk2","المشي (العصر)",T.asr+45,T.maghrib,"8 كم"),
+    mag,isha,resI,
+    P("rus","روسي",T.isha,1440,"15 دقيقة بتايمر"),
+    P("english","إنجليزي من التطبيق",T.fajr,1440,"اختياري",true)];
+  return [];
+}
+
+function defaultMode(d){ if(d.getDay()===5) return "friday"; return (S.lastMode&&S.lastMode!=="friday")?S.lastMode:"normal"; }
+function dayRec(k,create){
+  let r=S.days[k];
+  if(!r && create){ r=S.days[k]={mode:null,done:{},pct:0}; }
+  return r;
+}
+function pctOf(mode,done,T){
+  const core=plan(mode,T).filter(i=>!i.bonus); if(!core.length) return 0;
+  return Math.round(core.filter(i=>done[i.id]).length/core.length*100);
+}
+function tier(p,total){
+  if(!total) return "";
+  if(p===0) return "يومك لسه في أوله. علامة واحدة بتكسر الصفر.";
+  if(p<50) return "بداية حلوة. شد حيلك شوية على أقرب بند، والوقت لسه معاك.";
+  if(p<75) return "عدّيت النص. كمّل على نفس الخطى.";
+  if(p<100) return "قربت تخلص اليوم كله. شوية كمان.";
+  return "يوم كامل. تقبل الله منك.";
+}
+let lastFull=null, confettiNext=false;
+function confetti(){
+  const el=document.querySelector("#rtBody .rt-sum"); if(!el) return;
+  const c=document.createElement("div"); c.className="rt-conf";
+  const cols=["#56f2bd","#ffd275","#6dd4ff","#f3a59e","#e9f9ff"];
+  for(let i=0;i<26;i++){ const s=document.createElement("span"); s.style.left=(Math.random()*100)+"%"; s.style.background=cols[i%5]; s.style.animationDelay=(Math.random()*.5)+"s"; c.appendChild(s); }
+  el.appendChild(c); setTimeout(()=>c.remove(),2600);
+}
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function render(){
+  const modesEl=document.getElementById("rtModes"), body=document.getElementById("rtBody");
+  if(!modesEl||!body) return;
+  const d=nowD(), k=dk(d), cur=d.getHours()*60+d.getMinutes();
+  const rec=dayRec(k,false);
+  const mode=(rec&&rec.mode)||defaultMode(d);
+  const done=(rec&&rec.done)||{};
+  modesEl.innerHTML=MODES.map(m=>'<button class="rt-mode" data-mode="'+m.id+'" aria-pressed="'+(m.id===mode)+'">'+m.n+'</button>').join("");
+  const T=timesFor(k), items=plan(mode,T);
+  let h="";
+  if(!items.length){
+    h='<div class="card"><div class="rt-empty">قايمة إجازة البيت لسه ما اتجهزتش.<br>لاحقا.</div></div>';
+    body.innerHTML=h; renderHist(body,k); return;
+  }
+  const core=items.filter(i=>!i.bonus), bonus=items.filter(i=>i.bonus);
+  const nd=core.filter(i=>done[i.id]).length;
+  const nm=core.filter(i=>!done[i.id]&&cur>=i.e).length;
+  const p=Math.round(nd/core.length*100);
+  h+='<div class="card rt-sum'+(p===100?' full':'')+'"><div class="rt-pct">'+p+'%</div><div class="rt-bar"><i style="width:'+p+'%"></i></div><div class="rt-msg">'+tier(p,core.length)+'</div><div class="rt-stats">تمت '+nd+' · فاتت '+nm+' · فاضل '+(core.length-nd-nm)+'</div></div>';
+  const row=i=>{
+    const isDone=!!done[i.id], ended=cur>=i.e, waiting=!isDone&&cur<i.s;
+    const cls=isDone?"done":(ended?"missed":(waiting?"wait":""));
+    const tag=(!isDone&&ended)?'<span class="rt-tag">فاتت</span>':'';
+    return '<div class="rt-item '+cls+'"><button class="rt-chk" data-item="'+i.id+'" aria-label="'+esc(i.n)+'" aria-pressed="'+isDone+'"'+(ended||waiting?' disabled':'')+'>'+CHECK+'</button><div><div class="rt-name">'+esc(i.n)+'</div>'+(i.det?'<div class="rt-det">'+esc(i.det)+'</div>':'')+'</div><div class="rt-time">'+fmt(i.s)+'<br>'+(i.e>=1440?'لحد 12:00 ص':'لحد '+fmt(i.e))+tag+'</div></div>';
+  };
+  h+='<div class="card">'+core.map(row).join("");
+  if(bonus.length) h+='<div class="rt-sec">إضافي لو فيه وقت، مش داخل في النسبة</div>'+bonus.map(row).join("");
+  h+='</div>';
+  h+='<div class="card"><div class="rt-pt"><span>الفجر<b>'+fmt(T.fajr).replace(/ .*/,"")+'</b></span><span>الظهر<b>'+fmt(T.dhuhr).replace(/ .*/,"")+'</b></span><span>العصر<b>'+fmt(T.asr).replace(/ .*/,"")+'</b></span><span>المغرب<b>'+fmt(T.maghrib).replace(/ .*/,"")+'</b></span><span>العشاء<b>'+fmt(T.isha).replace(/ .*/,"")+'</b></span></div></div>';
+  body.innerHTML=h; renderHist(body,k);
+  if(confettiNext&&p===100){ confettiNext=false; confetti(); } else confettiNext=false;
+}
+function renderHist(body,k){
+  const keys=Object.keys(S.days).filter(x=>x<k&&S.days[x].mode).sort().reverse().slice(0,30);
+  let h='<div class="card"><h2>الأيام السابقة</h2>';
+  if(!keys.length) h+='<div class="rt-empty" style="padding:10px 0">لسه مفيش أيام سابقة</div>';
+  for(const x of keys){
+    const r=S.days[x], dt=new Date(x+"T12:00:00"), mn=(MODES.find(m=>m.id===r.mode)||{}).n||"";
+    const p=pctOf(r.mode,r.done||{},timesFor(x));
+    h+='<div class="rt-hist"><div><div class="rt-hist-n">'+dt.toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"})+'<small>'+mn+'</small></div><div class="rt-bar"><i style="width:'+p+'%"></i></div></div><div class="rt-hist-p">'+p+'%</div></div>';
+  }
+  body.insertAdjacentHTML("beforeend",h+'</div>');
+}
+function touch(){ const d=nowD(), k=dk(d), r=dayRec(k,true); if(!r.mode) r.mode=defaultMode(d); return r; }
+document.addEventListener("click",e=>{
+  const m=e.target.closest&&e.target.closest("#rtModes .rt-mode");
+  if(m){ const r=touch(); r.mode=m.dataset.mode; S.lastMode=r.mode; r.pct=pctOf(r.mode,r.done,timesFor(dk(nowD()))); saveS(); render(); return; }
+  const c=e.target.closest&&e.target.closest("#rtBody .rt-chk");
+  if(c&&!c.disabled){
+    const r=touch(), id=c.dataset.item; if(r.done[id]) delete r.done[id]; else r.done[id]=1;
+    const T=timesFor(dk(nowD())); r.pct=pctOf(r.mode,r.done,T);
+    confettiNext=r.pct===100&&!!r.done[id]; saveS(); render();
+  }
+});
+render(); prefetch();
+let lastKey=dk(nowD()), lastMin=-1;
+setInterval(()=>{ const d=nowD(); const mm=d.getHours()*60+d.getMinutes(); if(mm!==lastMin||dk(d)!==lastKey){ lastMin=mm; lastKey=dk(d); render(); } },15000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) render(); });
+window.addEventListener("focus",render);
+window.addEventListener("pageshow",render);
+})();
 </script>
 </body>
 </html>
