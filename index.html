@@ -202,6 +202,7 @@ input[type=text],input[type=number],input[type=password],textarea{background:#0b
 .rt-conf span{position:absolute;top:-10px;width:7px;height:11px;border-radius:2px;animation:rtfall 1.7s ease-in forwards;}
 @keyframes rtfall{to{transform:translateY(260px) rotate(540deg);opacity:0;}}
 @media(prefers-reduced-motion:reduce){.rt-conf span{animation:none;opacity:0;}}
+.range-switch{display:flex;gap:6px;margin:0 0 10px;direction:rtl}.range-switch button{flex:1;font:inherit;font-size:13px;font-weight:700;padding:8px 0;border-radius:12px;border:1px solid #6eb9de45;background:#0b2237;color:#bad1e1;cursor:pointer}.range-switch button.on{background:linear-gradient(135deg,#176753,#124e4b);color:#8effd9;border-color:#56f2bd88}
 </style>
 </head>
 <body>
@@ -228,7 +229,7 @@ input[type=text],input[type=number],input[type=password],textarea{background:#0b
  </section>
  <section class="page" id="page-chart" hidden>
   <h2 class="page-title">كل يوم بيفرق</h2><p class="intro">اتجاه الوزن المحسوب من السعرات، وقياساتك الحقيقية لو سجلتها.</p>
-  <div class="card"><h2>الطريق لهدفك</h2><div id="weightChart"></div><div class="chart-legend"><span class="chart-key">محسوب من السعرات</span><span class="chart-key actual">وزن مقاس</span><span class="chart-key forecast">توقع تقريبي</span></div><div id="chartRange" class="hint"></div></div>
+  <div class="card"><h2>الطريق لهدفك</h2><div class="range-switch" id="rangeSwitch"><button type="button" data-r="7">أسبوع</button><button type="button" data-r="30">شهر</button><button type="button" data-r="all">الكل</button></div><div id="weightChart"></div><div class="chart-legend"><span class="chart-key">محسوب من السعرات</span><span class="chart-key forecast">توقع تقريبي</span></div><div id="chartRange" class="hint"></div></div>
   <div class="card"><div class="label">الوقت التقريبي للوصول للهدف</div><div id="etaValue" class="eta"></div><div id="etaHint" class="hint"></div><div id="encouragement" class="hint"></div><div class="milestones" id="milestones"></div></div>
   <div class="card"><h2><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14l2 15H3L5 6ZM8 6V3h8v3M12 10v5m-2-4 2-1 2 1"/></svg> وزني النهاردة (اختياري)</h2><div class="input-row weight-form"><input type="number" step="0.1" min="1" max="500" id="weightInput" placeholder="وزنك المقاس بالكجم" aria-label="وزنك المقاس بالكجم"><button class="btn secondary" id="saveWeightBtn">حفظ الوزن</button></div><div id="weighinHint" class="hint"></div><div class="hint">القياس بيظهر جنب التقدير، من غير ما يغيّر التراكمي أو حساب السعرات.</div></div>
   <div class="card"><h2>المتبقي للهدف</h2><div id="goalHint" class="hint"></div></div>
@@ -668,6 +669,8 @@ function chartFacts(){
   const days=average>0?Math.ceil(remaining*KCAL_PER_KG/average):null;
   return {keys,recent,average,projected,remaining,days};
 }
+let chartRange='all';
+function setChartRange(r){chartRange=r;renderChart();}
 function renderChart(){
   const f=chartFacts(),s=state.settings;
   const eta=document.getElementById('etaValue'),hint=document.getElementById('etaHint');
@@ -694,11 +697,19 @@ function renderChart(){
     for(const k of f.keys){cumulative+=state.days[k].finalNet??dayNet(k);points.push({x:ms(k),y:s.startWeight-cumulative/KCAL_PER_KG});}
   }
   points.push({x:ms(today()),y:f.projected});
-  const actual=Object.keys(state.days).filter(k=>k<=today()&&Number.isFinite(state.days[k].measuredWeight)).sort().map(k=>({x:ms(k),y:state.days[k].measuredWeight}));
-  const future=f.days!==null&&f.remaining>0&&f.days<=36500?{x:ms(today())+Math.max(1,f.days)*86400000,y:s.goal}:null;
-  const all=[...points,...actual,...(future?[future]:[])];
-  const minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x),minX+86400000);
-  const minY=Math.floor(Math.min(s.goal,...all.map(p=>p.y))-1),maxY=Math.ceil(Math.max(...all.map(p=>p.y))+1);
+  let pts=points;const DAY=86400000;let winMin=null;
+  if(chartRange!=='all'){
+    const cut=ms(today())-Number(chartRange)*DAY;winMin=cut;
+    const inside=points.filter(p=>p.x>=cut);
+    const before=points.filter(p=>p.x<cut).pop(),after=points.find(p=>p.x>=cut);
+    pts=[];
+    if(before&&after&&after.x>before.x)pts.push({x:cut,y:before.y+(after.y-before.y)*(cut-before.x)/(after.x-before.x)});
+    pts=pts.concat(inside);
+  }
+  const future=chartRange==='all'&&f.days!==null&&f.remaining>0&&f.days<=36500?{x:ms(today())+Math.max(1,f.days)*86400000,y:s.goal}:null;
+  const all=[...pts,...(future?[future]:[])];
+  const minX=winMin!==null?winMin:Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x),minX+86400000);
+  const minY=Math.floor(Math.min(...(chartRange==='all'?[s.goal]:[]),...all.map(p=>p.y))-1),maxY=Math.ceil(Math.max(...all.map(p=>p.y))+1);
   const x=p=>50+(p.x-minX)/(maxX-minX)*315,y=p=>205-(p.y-minY)/(maxY-minY)*175;
   const line=arr=>arr.map(p=>x(p).toFixed(1)+','+y(p).toFixed(1)).join(' ');
   let svg='<svg id="chartSvg" viewBox="0 0 390 260" role="img" aria-label="الوزن المحسوب والمقاس والتوقع التقريبي بالكيلوجرام، الزمن من اليسار لليمين" style="direction:ltr">';
@@ -707,15 +718,16 @@ function renderChart(){
     svg+='<line x1="50" x2="365" y1="'+yy+'" y2="'+yy+'" stroke="#486b84"/><text x="43" y="'+(yy+4)+'" text-anchor="end" fill="#c5deed" font-size="11">'+val.toFixed(1)+'</text>';
   }
   const goalY=y({y:s.goal});
-  svg+='<line x1="50" x2="365" y1="'+goalY+'" y2="'+goalY+'" stroke="#94a3b8" stroke-dasharray="3 5"/><text x="365" y="'+(goalY-5)+'" text-anchor="end" fill="#c5deed" font-size="10">'+s.goal+' kg goal</text>';
-  svg+='<polyline points="'+line(points)+'" fill="none" stroke="#56f2bd" stroke-width="3"/>';
+  if(s.goal>=minY&&s.goal<=maxY)svg+='<line x1="50" x2="365" y1="'+goalY+'" y2="'+goalY+'" stroke="#94a3b8" stroke-dasharray="3 5"/><text x="365" y="'+(goalY-5)+'" text-anchor="end" fill="#c5deed" font-size="10">'+s.goal+' kg goal</text>';
+  svg+='<polyline points="'+line(pts)+'" fill="none" stroke="#56f2bd" stroke-width="3"/>';
   if(future)svg+='<polyline points="'+line([{x:ms(today()),y:f.projected},future])+'" fill="none" stroke="#6dd4ff" stroke-width="2" stroke-dasharray="6 5"/>';
-  if(actual.length>1)svg+='<polyline points="'+line(actual)+'" fill="none" stroke="#ffd275" stroke-width="2"/>';
-  for(const p of actual)svg+='<circle cx="'+x(p)+'" cy="'+y(p)+'" r="4" fill="#ffd275"/>';
-  for(const p of points)svg+='<circle cx="'+x(p)+'" cy="'+y(p)+'" r="2.5" fill="#56f2bd"/>';
+  {const R=chartRange==='7'?5.5:chartRange==='30'?4.2:3.2,step=Math.max(1,Math.ceil(pts.length/(chartRange==='all'?24:chartRange==='30'?15:40)));
+  pts.forEach((p,i)=>{if(i===0&&winMin!==null&&p.x===winMin)return;const last=i===pts.length-1;if(!last&&(pts.length-1-i)%step!==0)return;
+    svg+='<circle cx="'+x(p).toFixed(1)+'" cy="'+y(p).toFixed(1)+'" r="'+(last?R+1.8:R)+'" fill="#eaf9ff" stroke="#16cf9d" stroke-width="'+(R>4?2:1.5)+'"/>';});}
   const label=t=>new Date(t).toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit'});
   svg+='<text x="50" y="230" fill="#c5deed" font-size="10">'+label(minX)+'</text><text x="365" y="230" text-anchor="end" fill="#c5deed" font-size="10">'+label(maxX)+'</text><text x="50" y="15" fill="#c5deed" font-size="11">kg</text></svg>';
   document.getElementById('weightChart').innerHTML=svg;
+  document.querySelectorAll('#rangeSwitch button').forEach(b=>{b.classList.toggle('on',b.dataset.r===chartRange);b.onclick=()=>setChartRange(b.dataset.r);});
   document.getElementById('chartRange').textContent='الوزن المحسوب الآن: '+(Math.round(f.projected*10)/10)+' كجم. المنحنى يبدأ من رصيد البداية المسجل، مش من تاريخ مفترض. الأيام غير المتسجلة مش داخلة في المتوسط.';
 }
 
@@ -1025,3 +1037,4 @@ window.addEventListener("pageshow",render);
 </script>
 </body>
 </html>
+
