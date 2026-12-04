@@ -76,6 +76,11 @@
   .entry .txt{flex:1; min-width:0;}
   .entry .t1{font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .entry .t2{font-size:11px; color:var(--muted); margin-top:2px;}
+  .d-macros{margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);}
+  .macros-day,.macros-meal{font-size:12px;font-weight:700;margin-top:4px;}
+  .macros{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin:4px 0 2px;}
+  .macros b{color:var(--text);font-weight:700;}
+  .macros .mu{opacity:.7;}
   .entry .kcal{font-size:13px; font-weight:700; color:var(--amber); white-space:nowrap;}
   .entry .del{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;padding:4px;}
   .progress-wrap{background:var(--card2); border-radius:99px; height:14px; overflow:hidden; margin:10px 0 6px;}
@@ -390,9 +395,9 @@ async function estimateCalories(text){
   if(!key) throw new Error("لازم تضيف مفتاح Gemini API من الإعدادات الأول ⚙️");
   const prompt =
     "أنت خبير تغذية مصري. المستخدم هيوصف أكله بالعامية المصرية وبكميات مصرية (زي: نص تفاحة، ٢ صابع كفتة، ربع رغيف، طبق كشري وسط). " +
-    "قدّر السعرات الحرارية لكل عنصر لوحده بأقرب تقدير واقعي للأكل المصري. " +
+    "قدّر السعرات الحرارية والبروتين والكربوهيدرات والدهون والسكريات (بالجرام) لكل عنصر لوحده بأقرب تقدير واقعي للأكل المصري. السكريات جزء من الكربوهيدرات. " +
     "لو الوصف فيه أكتر من عنصر، افصلهم. رجّع JSON بس بالشكل ده من غير أي كلام زيادة: " +
-    '{"items":[{"name":"اسم العنصر بالعربي","calories":رقم}]} . ' +
+    '{"items":[{"name":"اسم العنصر بالعربي","calories":رقم,"protein":رقم,"carbs":رقم,"fat":رقم,"sugar":رقم}]} . ' +
     "الوصف: " + text;
   const body = {
     contents:[{parts:[{text:prompt}]}],
@@ -402,8 +407,9 @@ async function estimateCalories(text){
         type:"OBJECT",
         properties:{
           items:{type:"ARRAY", items:{type:"OBJECT", properties:{
-            name:{type:"STRING"}, calories:{type:"NUMBER"}
-          }, required:["name","calories"]}}
+            name:{type:"STRING"}, calories:{type:"NUMBER"},
+            protein:{type:"NUMBER"}, carbs:{type:"NUMBER"}, fat:{type:"NUMBER"}, sugar:{type:"NUMBER"}
+          }, required:["name","calories","protein","carbs","fat","sugar"]}}
         },
         required:["items"]
       }
@@ -460,10 +466,33 @@ async function estimateCalories(text){
     throw new Error("مقدرتش أفهم الوصف ده. جرب توضح الأكل والكميات أكتر.");
   const items = parsed.items
     .filter(i=>i && typeof i.calories === "number" && Number.isFinite(i.calories) && i.calories > 0)
-    .map(i=>({name:String(i.name||"عنصر"), calories:Math.round(i.calories)}));
+    .map(i=>{
+      const g=v=>(typeof v==="number"&&Number.isFinite(v)&&v>=0)?Math.round(v*10)/10:0;
+      return {name:String(i.name||"عنصر"), calories:Math.round(i.calories),
+        protein:g(i.protein), carbs:g(i.carbs), fat:g(i.fat), sugar:g(i.sugar)};
+    });
   if(!items.length) throw new Error("مقدرتش أقدّر السعرات. جرب توضح الوصف أكتر.");
   return items;
 }
+
+/* ---------- Macros (grams, rough estimates; old entries have none) ---------- */
+function hasMacros(e){ return !!(e.items&&e.items.some(i=>typeof i.protein==="number")); }
+function sumMacros(entries){
+  const t={protein:0,carbs:0,fat:0,sugar:0}; let any=false, missing=false;
+  for(const e of entries){
+    if(!hasMacros(e)){ missing=true; continue; }
+    any=true;
+    for(const i of e.items) for(const k in t) t[k]+=(typeof i[k]==="number"?i[k]:0);
+  }
+  return {t,any,missing};
+}
+function macroLine(entries){
+  const r=sumMacros(entries);
+  if(!r.any) return "";
+  const f=n=>fmt(n);
+  return '<div class="macros"><span>بروتين <b>'+f(r.t.protein)+'</b></span><span>كارب <b>'+f(r.t.carbs)+'</b></span><span>دهون <b>'+f(r.t.fat)+'</b></span><span>سكر <b>'+f(r.t.sugar)+'</b></span><span class="mu">(جرام'+(r.missing?'، بدون بعض الوجبات القديمة':'')+')</span></div>';
+}
+function dayEntries(k){ const d=state.days[k]; return d?MEALS.flatMap(m=>d.meals[m.id]||[]):[]; }
 
 /* ---------- Rendering ---------- */
 function renderMeals(){
@@ -590,6 +619,11 @@ function renderHistory(){
       const c = net>=0?"green":"red";
       head = '<span class="'+c+'"><i class="hdot"></i>'+fmt(net)+' عجز</span>';
       sub = '<div class="d-sub"><span>اتاكل: '+fmt(dayEaten(k))+'</span><span>احترق: '+fmt(out)+'</span></div>';
+      const dm=sumMacros(dayEntries(k));
+      if(dm.any){
+        sub += '<div class="d-macros"><div class="macros-day">الإجمالي</div>'+macroLine(dayEntries(k));
+        sub += '</div>';
+      }
     }else{
       head = '<span class="hnone">من غير أكل مسجل</span>';
     }
@@ -638,15 +672,16 @@ function renderInvoice(){
     const subtotal=entries.reduce((t,e)=>t+(e.total||0),0);
     html+='<section class="invoice-group"><div class="invoice-title"><span>'+m.icon+' '+m.name+'</span><span>'+fmt(subtotal)+' سعر</span></div>';
     if(!entries.length) html+='<p class="hint">لسه مفيش أصناف متسجلة</p>';
+    else html+=macroLine(entries);
     for(const e of entries){
       html+='<div class="invoice-entry"><div class="invoice-source"><span>'+esc(e.text)+'</span><button class="delete-item" data-remove="'+m.id+':'+esc(String(e.id))+'" aria-label="حذف '+esc(e.text)+'">حذف</button></div>';
       const items=e.items?.length?e.items:[{name:e.text,calories:e.total||0}];
-      for(const i of items) html+='<div class="invoice-item"><span>'+esc(i.name)+'</span><b>'+fmt(i.calories)+' سعر</b></div>';
+      for(const i of items) html+='<div class="invoice-item"><span>'+esc(i.name)+'</span><b>'+fmt(i.calories)+' سعر'+'</b></div>';
       html+='</div>';
     }
     html+='</section>';
   }
-  html+='<div class="invoice-total grand-total"><span>إجمالي السعرات الداخلة</span><span>'+fmt(dayEaten(today()))+' سعر</span></div>'+
+  html+='<div class="invoice-total grand-total"><span>إجمالي السعرات الداخلة</span><span>'+fmt(dayEaten(today()))+' سعر</span></div>'+macroLine(dayEntries(today()))+
     '<div class="invoice-item" style="margin-top:14px;"><span>الحرق الأساسي</span><b>'+fmt(state.settings.bmr)+' سعر</b></div>'+
     '<div class="invoice-item"><span>الحرق الإضافي</span><b>'+fmt(d.burn)+' سعر</b></div>'+
     '<div class="invoice-total"><span>إجمالي الحرق اليومي</span><span>'+fmt(dayOut(today()))+' سعر</span></div>'+
