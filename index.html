@@ -171,8 +171,8 @@ input[type=text],input[type=number],input[type=password],textarea{background:#0b
 /* ===== روتين اليوم (إضافة جديدة، مفيش تعديل في اللي فات) ===== */
 .bottom-nav{grid-template-columns:repeat(5,1fr)!important;gap:2px!important;padding-inline:6px!important;}
 .bottom-nav button{font-size:9.5px!important;}
-.rt-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
-.rt-mode{font-family:inherit;font-size:13px;font-weight:700;color:var(--muted);background:#0b2237;border:1px solid #6eadd433;border-radius:14px;padding:12px 6px;cursor:pointer;transition:background .2s,color .2s,border-color .2s;}
+.rt-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:14px 0 4px;}
+.rt-mode{font-family:inherit;font-size:11px;font-weight:700;color:var(--muted);background:#0b2237;border:1px solid #6eadd433;border-radius:12px;padding:10px 2px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,border-color .2s;}
 .rt-mode[aria-pressed=true]{background:linear-gradient(135deg,#176753,#124e4b);color:#8effd9;border-color:#56f2bd60;box-shadow:0 2px 14px #34edbb15;}
 .rt-sum{position:relative;overflow:hidden;text-align:center;}
 .rt-pct{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent);line-height:1.2;letter-spacing:-1px;}
@@ -192,7 +192,7 @@ input[type=text],input[type=number],input[type=password],textarea{background:#0b
 .rt-det{font-size:11px;line-height:1.7;color:#a4b7bc;}
 .rt-time{font-size:11px;color:var(--muted);text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .rt-tag{display:block;font-size:10px;font-weight:700;margin-top:2px;}
-.rt-item.missed{opacity:.6;}.rt-item.missed .rt-chk{border-color:#f3a59e66;cursor:default;}.rt-item.missed .rt-tag{color:var(--red);}
+.rt-item.late .rt-chk{border-color:#ffd27566;cursor:default;}.rt-item.late .rt-tag{color:#ffd275;}.rt-state{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;}.rt-tag.late{color:#a4b7bc;}.rt-late-btn{font-family:inherit;font-size:11px;font-weight:700;color:#8effd9;background:#0b2237;border:1px solid #56f2bd60;border-radius:10px;padding:8px 12px;min-height:34px;cursor:pointer;}.rt-late-btn:active{background:#124e4b;}
 .rt-item.wait .rt-chk{border-style:dashed;opacity:.5;cursor:default;}.rt-item.wait .rt-name{color:#bad1e1;}
 .rt-item.done .rt-name{color:#9fe9cf;}
 .rt-pt{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;}
@@ -208,7 +208,7 @@ input[type=text],input[type=number],input[type=password],textarea{background:#0b
 @keyframes rtfall{to{transform:translateY(260px) rotate(540deg);opacity:0;}}
 @media(prefers-reduced-motion:reduce){.rt-conf span{animation:none;opacity:0;}}
 .range-switch{display:flex;gap:6px;margin:0 0 10px;direction:rtl}.range-switch button{flex:1;font:inherit;font-size:13px;font-weight:700;padding:8px 0;border-radius:12px;border:1px solid #6eb9de45;background:#0b2237;color:#bad1e1;cursor:pointer}.range-switch button.on{background:linear-gradient(135deg,#176753,#124e4b);color:#8effd9;border-color:#56f2bd88}
-</style>
+.goal-left{margin-top:11px;padding-top:11px;border-top:1px solid #9cddc71f;}.gl-t{font-size:11px;font-weight:700;color:#9fe9cf;}.gl-v{font-size:13px;font-weight:700;color:#e9f9ff;margin-top:3px;line-height:1.8;}.meal-q{grid-column:1 / -1;margin-top:9px;padding:11px 12px;border:1px solid #56f2bd45;border-radius:14px;background:#0b2237;}.mq-t{font-size:12px;font-weight:700;line-height:1.7;color:#e9f9ff;}.mq-row{margin-top:9px;}.mq-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}.mq-opt{font-family:inherit;font-size:11px;font-weight:700;color:#d5e7e3;background:#183a46;border:1px solid #56f2bd45;border-radius:11px;padding:9px 11px;min-height:38px;cursor:pointer;}.mq-actions{display:flex;gap:8px;margin-top:9px;}.mq-est{font-family:inherit;font-size:11px;font-weight:700;color:#8effd9;background:transparent;border:1px solid #56f2bd60;border-radius:11px;padding:9px 12px;min-height:38px;cursor:pointer;}.mq-b{font-size:10px;color:#a4b7bc;margin-top:8px;line-height:1.7;}.inv-basis{font-size:11px;color:#a4b7bc;margin:0 0 6px;line-height:1.7;}</style>
 </head>
 <body>
 
@@ -233,18 +233,16 @@ input[type=text],input[type=number],input[type=password],textarea{background:#0b
   </div><span id="bmrToday" hidden></span>
  </section>
  <section class="page" id="page-chart" hidden>
-  <h2 class="page-title">كل يوم بيفرق</h2><p class="intro">اتجاه الوزن المحسوب من السعرات، وقياساتك الحقيقية لو سجلتها.</p>
+  <h2 class="page-title">كل يوم بيفرق</h2><p class="intro">اتجاه الوزن المحسوب من السعرات، وتوقع الوصول لهدفك.</p>
   <div class="card"><h2>الطريق لهدفك</h2><div class="range-switch" id="rangeSwitch"><button type="button" data-r="7">أسبوع</button><button type="button" data-r="30">شهر</button><button type="button" data-r="all">الكل</button></div><div id="weightChart"></div><div class="chart-legend"><span class="chart-key">محسوب من السعرات</span><span class="chart-key forecast">توقع تقريبي</span></div><div id="chartRange" class="hint"></div></div>
   <div class="card"><div class="label">الوقت التقريبي للوصول للهدف</div><div id="etaValue" class="eta"></div><div id="etaHint" class="hint"></div><div id="encouragement" class="hint"></div><div class="milestones" id="milestones"></div></div>
-  <div class="card"><h2><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14l2 15H3L5 6ZM8 6V3h8v3M12 10v5m-2-4 2-1 2 1"/></svg> وزني النهاردة (اختياري)</h2><div class="input-row weight-form"><input type="number" step="0.1" min="1" max="500" id="weightInput" placeholder="وزنك المقاس بالكجم" aria-label="وزنك المقاس بالكجم"><button class="btn secondary" id="saveWeightBtn">حفظ الوزن</button></div><div id="weighinHint" class="hint"></div><div class="hint">القياس بيظهر جنب التقدير، من غير ما يغيّر التراكمي أو حساب السعرات.</div></div>
-  <div class="card"><h2>المتبقي للهدف</h2><div id="goalHint" class="hint"></div></div>
  </section>
  <section class="page" id="page-details" hidden><h2 class="page-title">تفاصيل سعرات النهاردة</h2><div class="card" id="invoice"></div></section>
  <section class="page" id="page-history" hidden><h2 class="page-title">سجل الأيام السابقة</h2><div class="card"><div id="historyList"></div></div></section>
  <section class="page" id="page-routine" hidden>
   <h2 class="page-title">روتين اليوم</h2>
-  <div class="rt-modes" id="rtModes"></div>
   <div id="rtBody"></div>
+  <div class="rt-modes" id="rtModes"></div>
  </section>
 </main>
 <nav class="bottom-nav" aria-label="التنقل الرئيسي"><button data-page="home" aria-current="page"><span><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v11h14V10M10 21v-7h4v7"/></svg></span>الرئيسية</button><button data-page="chart"><span><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M5 8l5 4 4-3 6 8"/></svg></span>الرسم البياني</button><button data-page="details"><span><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/></svg></span>التفاصيل</button><button data-page="history"><span><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6M12 7v5l3 2"/></svg></span>سجل الأيام</button><button data-page="routine"><span><svg class="glyph " viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6.5l1.5 1.5 2.5-3M3.5 12.5 5 14l2.5-3M3.5 18.5 5 20l2.5-3"/></svg></span>الروتين</button></nav>
@@ -297,7 +295,7 @@ input[type=text],input[type=number],input[type=password],textarea{background:#0b
 <script>
 "use strict";
 const MODELS = ["gemini-2.5-flash", "gemini-3.6-flash"]; // Supported Flash models, fallback only for service/model unavailability.
-const APP_VERSION = "2026.11.24.2";
+const APP_VERSION = "2026.12.14.1";
 const KCAL_PER_KG = 7700;
 const LS_KEY = "caldef_v1";
 
@@ -314,6 +312,7 @@ const DEFAULTS = {
 };
 
 let state = load();
+let pendingQ = {};   // mealId -> {entryId, text, question, basis} while a one-tap question is open
 
 function load(){
   try{
@@ -390,14 +389,20 @@ function toast(msg, ok){
 }
 
 /* ---------- Gemini ---------- */
-async function estimateCalories(text){
+async function estimateCalories(text, clarification){
   const key = state.settings.apiKey;
   if(!key) throw new Error("لازم تضيف مفتاح Gemini API من الإعدادات الأول ⚙️");
   const prompt =
     "أنت خبير تغذية مصري. المستخدم هيوصف أكله بالعامية المصرية وبكميات مصرية (زي: نص تفاحة، ٢ صابع كفتة، ربع رغيف، طبق كشري وسط). " +
     "قدّر السعرات الحرارية والبروتين والكربوهيدرات والدهون والسكريات (بالجرام) لكل عنصر لوحده بأقرب تقدير واقعي للأكل المصري. السكريات جزء من الكربوهيدرات. " +
-    "لو الوصف فيه أكتر من عنصر، افصلهم. رجّع JSON بس بالشكل ده من غير أي كلام زيادة: " +
-    '{"items":[{"name":"اسم العنصر بالعربي","calories":رقم,"protein":رقم,"carbs":رقم,"fat":رقم,"sugar":رقم}]} . ' +
+    "لو الوصف فيه أكتر من عنصر، افصلهم. " +
+    "وحط في basis جملة قصيرة بالعامية المصرية تقول حسبت على أساس إيه (مثال: حسبت الرغيف بـ ٩٠ جرام). " +
+    "ولو فيه تفصيلة واحدة بس هتفرق في السعرات بشكل واضح (٢٠ سعر أو أكتر) ومش باينة من الوصف، ارجع سؤال واحد قصير بالعامية في q_text: " +
+    "q_type = \"weight\" لو محتاج وزن الجزء بالجرام، أو q_type = \"choice\" لو السؤال اختيار وتحط البدائل القصيرة في q_options (من ٢ لـ ٤ بدائل). " +
+    "لو الوصف كفاية، خلي q_type = \"none\" و q_text = \"\" و q_options = []. ماتسألش عن تفاصيل فرقها بسيط. " +
+    "رجّع JSON بس بالشكل ده من غير أي كلام زيادة: " +
+    '{"items":[{"name":"اسم العنصر بالعربي","calories":رقم,"protein":رقم,"carbs":رقم,"fat":رقم,"sugar":رقم}],"basis":"جملة قصيرة","q_type":"none","q_text":"","q_options":[]} . ' +
+    (clarification ? "المستخدم رد على سؤالك وقال: " + clarification + " . احسب على الأساس ده وخلي q_type = \"none\". " : "") +
     "الوصف: " + text;
   const body = {
     contents:[{parts:[{text:prompt}]}],
@@ -409,9 +414,13 @@ async function estimateCalories(text){
           items:{type:"ARRAY", items:{type:"OBJECT", properties:{
             name:{type:"STRING"}, calories:{type:"NUMBER"},
             protein:{type:"NUMBER"}, carbs:{type:"NUMBER"}, fat:{type:"NUMBER"}, sugar:{type:"NUMBER"}
-          }, required:["name","calories","protein","carbs","fat","sugar"]}}
+          }, required:["name","calories","protein","carbs","fat","sugar"]}},
+          basis:{type:"STRING"},
+          q_type:{type:"STRING"},
+          q_text:{type:"STRING"},
+          q_options:{type:"ARRAY", items:{type:"STRING"}}
         },
-        required:["items"]
+        required:["items","basis","q_type","q_text","q_options"]
       }
     }
   };
@@ -472,7 +481,13 @@ async function estimateCalories(text){
         protein:g(i.protein), carbs:g(i.carbs), fat:g(i.fat), sugar:g(i.sugar)};
     });
   if(!items.length) throw new Error("مقدرتش أقدّر السعرات. جرب توضح الوصف أكتر.");
-  return items;
+  const qType = String(parsed.q_type||"none").toLowerCase();
+  const qText = String(parsed.q_text||"").trim();
+  const qOpts = Array.isArray(parsed.q_options)?parsed.q_options.map(o=>String(o).trim()).filter(Boolean).slice(0,4):[];
+  let question = null;
+  if(qText && qType==="weight") question = {type:"weight", text:qText, options:[]};
+  else if(qText && qType==="choice" && qOpts.length>=2) question = {type:"choice", text:qText, options:qOpts};
+  return {items, basis:String(parsed.basis||"").trim(), question};
 }
 
 /* ---------- Macros (grams, rough estimates; old entries have none) ---------- */
@@ -506,14 +521,33 @@ function renderMeals(){
     const mealTotal = list.reduce((s,e)=>s+(e.total||0),0);
     let html = '<div class="meal-head"><span class="meal-name">'+m.icon+' '+m.name+'</span>' +
       (mealTotal ? '<span class="meal-total">'+fmt(mealTotal)+' سعر</span>' : '') + '</div>';
-    html += '<div class="input-row"><input type="text" id="in_'+m.id+'" aria-label="'+m.name+'">' +
+    html += '<div class="input-row"><input type="text" id="in_'+m.id+'" aria-label="'+m.name+'"'+(pendingQ[m.id]?' value="'+esc(pendingQ[m.id].text)+'"':'')+'>' +
       '<button class="btn" data-meal="'+m.id+'">حساب</button></div>';
     wrap.innerHTML = html;
+    if(pendingQ[m.id]) wrap.innerHTML += qPanelHTML(m.id, pendingQ[m.id]);
     c.appendChild(wrap);
   }
   c.querySelectorAll("button[data-meal]").forEach(b=>{
     b.addEventListener("click", ()=>addEntry(b.dataset.meal, b));
   });
+  c.querySelectorAll("[data-qgo]").forEach(b=>b.addEventListener("click",()=>{
+    const mid=b.dataset.qgo, el=document.getElementById("qnum_"+mid), v=Number(el&&el.value);
+    if(!Number.isFinite(v) || v<=0){ toast("اكتب وزن الجزء اللي أكلته بالجرام"); return; }
+    b.disabled=true; b.innerHTML='<span class="spinner"></span>';
+    answerQuestion(mid, v+" جرام");
+  }));
+  c.querySelectorAll("[data-qopt]").forEach(b=>b.addEventListener("click",()=>{
+    b.disabled=true; b.innerHTML='<span class="spinner"></span>';
+    answerQuestion(b.dataset.qopt, b.dataset.val);
+  }));
+  c.querySelectorAll("[data-qest]").forEach(b=>b.addEventListener("click",()=>{
+    const mid=b.dataset.qest, q=pendingQ[mid];
+    if(!q || q.busy) return;
+    const basis = q.basis || "تقدير تقريبي";
+    const total = commitMeal(mid, q.text, q.items, basis);
+    renderAll();
+    toast("حسبناها على أساس: "+basis+" · "+fmt(total)+" سعر", true);
+  }));
   c.querySelectorAll("input[type=text]").forEach(inp=>{
     inp.addEventListener("keydown", ev=>{
       if(ev.key==="Enter"){
@@ -524,8 +558,24 @@ function renderMeals(){
   });
 }
 
+// The only place a meal is written to the day. Recomputed totals come from the stored
+// meals, so a retry or a second answer can never count the same meal twice.
+function commitMeal(mealId, text, items, basis){
+  const k = today();
+  const d = dayData(k);
+  const total = items.reduce((s,i)=>s+i.calories,0);
+  d.meals[mealId].push({
+    id: Date.now()+""+Math.floor(Math.random()*1000),
+    text, items, total, basis: basis||"", ts: Date.now()
+  });
+  if(typeof d.finalNet === "number")
+    d.finalNet = d.finalBmr + (d.burn || 0) - dayEaten(k);
+  delete pendingQ[mealId];
+  save();
+  return total;
+}
+
 async function addEntry(mealId, btn){
-  const entryDay = today();
   const inp = document.getElementById("in_"+mealId);
   const text = inp.value.trim();
   if(!text){ toast("اكتب اللي كلته الأول"); return; }
@@ -533,17 +583,14 @@ async function addEntry(mealId, btn){
   const old = btn.innerHTML;
   btn.innerHTML = '<span class="spinner"></span>';
   try{
-    const items = await estimateCalories(text);
-    const total = items.reduce((s,i)=>s+i.calories,0);
-    const d = dayData(entryDay);
-    d.meals[mealId].push({
-      id: Date.now()+""+Math.floor(Math.random()*1000),
-      text, items, total, ts: Date.now()
-    });
-    // A request started before midnight belongs to that day even if Gemini replies later.
-    if(typeof d.finalNet === "number")
-      d.finalNet = d.finalBmr + (d.burn || 0) - dayEaten(entryDay);
-    save();
+    const res = await estimateCalories(text);
+    if(res.question){
+      // Nothing goes into the day yet: the estimate waits until he answers or taps قدّرها.
+      pendingQ[mealId] = {text, items:res.items, basis:res.basis||"", question:res.question, busy:false};
+      renderAll();
+      return;
+    }
+    const total = commitMeal(mealId, text, res.items, res.basis);
     inp.value = "";
     renderAll();
     toast("اتحسبت: "+fmt(total)+" سعر ✅", true);
@@ -552,6 +599,39 @@ async function addEntry(mealId, btn){
   }finally{
     btn.disabled = false;
     btn.innerHTML = old;
+  }
+}
+
+function qPanelHTML(mealId, q){
+  const question = q.question, off = q.busy ? " disabled" : "";
+  let ctl = "";
+  if(question.type==="weight")
+    ctl = '<div class="input-row mq-row"><input type="number" inputmode="decimal" min="1" id="qnum_'+mealId+'"'+(q.answer?' value="'+esc(String(q.answer))+'"':'')+' placeholder="وزن الجزء بالجرام"'+off+'><button class="btn" data-qgo="'+mealId+'"'+off+'>احسب</button></div>';
+  else
+    ctl = '<div class="mq-opts">'+question.options.map(o=>'<button class="mq-opt" data-qopt="'+mealId+'" data-val="'+esc(o)+'"'+off+'>'+esc(o)+'</button>').join("")+'</div>';
+  return '<div class="meal-q"><div class="mq-t">'+esc(question.text)+'</div>'+ctl+
+    '<div class="mq-actions"><button class="mq-est" data-qest="'+mealId+'"'+off+'>قدّرها</button></div>'+
+    '<div class="mq-b">لسه مش محتسبة</div></div>';
+}
+
+async function answerQuestion(mealId, answer){
+  const q = pendingQ[mealId];
+  if(!q || q.busy) return;
+  q.busy = true; if(/^\d+(\.\d+)? جرام$/.test(answer)) q.answer = answer.replace(" جرام",""); renderMeals();
+  try{
+    const res = await estimateCalories(q.text, answer);
+    if(res.question){
+      pendingQ[mealId] = {text:q.text, items:res.items, basis:res.basis||q.basis, question:res.question, busy:false};
+      renderAll();
+      return;
+    }
+    const total = commitMeal(mealId, q.text, res.items, res.basis||answer);
+    renderAll();
+    toast("اتحسبت: "+fmt(total)+" سعر ✅", true);
+  }catch(e){
+    if(pendingQ[mealId]) pendingQ[mealId].busy = false;
+    renderAll();
+    toast(e.message || "حصل خطأ، جرب تاني");
   }
 }
 
@@ -584,13 +664,6 @@ function renderProgress(){
   const progress = document.getElementById("journeyProgress");
   progress.setAttribute("aria-valuenow",pct.toFixed(1));
   progress.setAttribute("aria-valuetext","من "+s.startWeight+" إلى "+s.goal+" كجم، الوزن المتوقع "+projected.toFixed(1)+" كجم");
-  const remainingKg = Math.max(0, projected - s.goal);
-  const hint = document.getElementById("goalHint");
-  if(projected <= s.goal){
-    hint.textContent = "مبروك! وصلت لهدفك 🎉";
-  }else{
-    hint.textContent = "فاضل "+(Math.round(remainingKg*10)/10)+" كجم (حوالي "+fmt(remainingKg*KCAL_PER_KG)+" سعر عجز) للهدف.";
-  }
 }
 
 function routineDays(){
@@ -675,6 +748,7 @@ function renderInvoice(){
     else html+=macroLine(entries);
     for(const e of entries){
       html+='<div class="invoice-entry"><div class="invoice-source"><span>'+esc(e.text)+'</span><button class="delete-item" data-remove="'+m.id+':'+esc(String(e.id))+'" aria-label="حذف '+esc(e.text)+'">حذف</button></div>';
+      if(e.basis) html+='<div class="inv-basis">'+esc(e.basis)+'</div>';
       const items=e.items?.length?e.items:[{name:e.text,calories:e.total||0}];
       for(const i of items) html+='<div class="invoice-item"><span>'+esc(i.name)+'</span><b>'+fmt(i.calories)+' سعر'+'</b></div>';
       html+='</div>';
@@ -719,9 +793,6 @@ function renderChart(){
   }
   document.getElementById('encouragement').textContent='خطوة صغيرة كل يوم بتعمل فرق. ده تقدير من السعرات، مش وعد بموعد أو وزن ثابت.';
   document.getElementById('milestones').innerHTML=[90,85,80].map(w=>'<div class="milestone '+(f.projected<=w?'done':'')+'">'+w+' كجم<br>'+ (f.projected<=w?'✓ التقدير عدّاها':'المحطة الجاية')+'</div>').join('');
-  const d=dayData(today());
-  document.getElementById('weightInput').value=d.measuredWeight||'';
-  document.getElementById('weighinHint').textContent=d.measuredWeight?'المقاس: '+d.measuredWeight+' كجم · المحسوب: '+(Math.round(f.projected*10)/10)+' كجم.':'مفيش قياس متسجل للنهاردة.';
   const ms=k=>new Date(k+'T12:00:00').getTime();
   const base=s.startWeight-(s.startDeficit||0)/KCAL_PER_KG;
   let cumulative=s.startDeficit||0;
@@ -763,7 +834,8 @@ function renderChart(){
   svg+='<text x="50" y="230" fill="#c5deed" font-size="10">'+label(minX)+'</text><text x="365" y="230" text-anchor="end" fill="#c5deed" font-size="10">'+label(maxX)+'</text><text x="50" y="15" fill="#c5deed" font-size="11">kg</text></svg>';
   document.getElementById('weightChart').innerHTML=svg;
   document.querySelectorAll('#rangeSwitch button').forEach(b=>{b.classList.toggle('on',b.dataset.r===chartRange);b.onclick=()=>setChartRange(b.dataset.r);});
-  document.getElementById('chartRange').textContent='الوزن المحسوب الآن: '+(Math.round(f.projected*10)/10)+' كجم. المنحنى يبدأ من رصيد البداية المسجل، مش من تاريخ مفترض. الأيام غير المتسجلة مش داخلة في المتوسط.';
+  const remKg=Math.max(0,f.remaining);
+  document.getElementById('chartRange').innerHTML='<div class="goal-left"><div class="gl-t">المتبقي للهدف</div><div class="gl-v">'+(f.projected<=s.goal?'وصلت للهدف المحسوب 🎉':'فاضل '+(Math.round(remKg*10)/10)+' كجم (حوالي '+fmt(remKg*KCAL_PER_KG)+' سعر عجز) للهدف.')+'</div></div>';
 }
 
 /* ---------- Settings ---------- */
@@ -878,12 +950,6 @@ document.querySelectorAll("[data-page]").forEach(btn=>btn.addEventListener("clic
   if(btn.dataset.page==="history") renderHistory();
   window.scrollTo(0,0);
 }));
-document.getElementById("saveWeightBtn").addEventListener("click",()=>{
-  const v=Number(document.getElementById("weightInput").value);
-  if(!Number.isFinite(v) || v<1 || v>500){toast("اكتب وزن صحيح من 1 إلى 500 كجم");return;}
-  dayData(today()).measuredWeight=Math.round(v*10)/10;
-  save();renderChart();toast("اتحفظ الوزن المقاس ✅",true);
-});
 renderAll();
 scheduleMidnight();
 window.addEventListener("focus", checkDayRollover);
@@ -1027,26 +1093,28 @@ function render(){
   const done=(rec&&rec.done)||{};
   modesEl.innerHTML=MODES.map(m=>'<button class="rt-mode" data-mode="'+m.id+'" aria-pressed="'+(m.id===mode)+'">'+m.n+'</button>').join("");
   const T=timesFor(k), items=plan(mode,T);
-  let h="";
+  const ptCard='<div class="card"><div class="rt-pt">'+[["الفجر",T.fajr],["الظهر",T.dhuhr],["العصر",T.asr],["المغرب",T.maghrib],["العشاء",T.isha]].map(x=>'<span>'+x[0]+'<b>'+fmt(x[1]).replace(/ .*/,"")+'</b></span>').join("")+'</div></div>';
+  let h=ptCard;
   if(!items.length){
-    h='<div class="card"><div class="rt-empty">قايمة إجازة البيت لسه ما اتجهزتش.<br>لاحقا.</div></div>';
+    h+='<div class="card"><div class="rt-empty">قايمة إجازة البيت لسه ما اتجهزتش.<br>لاحقا.</div></div>';
     body.innerHTML=h; return;
   }
   const core=items.filter(i=>!i.bonus), bonus=items.filter(i=>i.bonus);
   const nd=core.filter(i=>done[i.id]).length;
   const nm=core.filter(i=>!done[i.id]&&cur>=i.e).length;
   const p=Math.round(nd/core.length*100);
-  h+='<div class="card rt-sum'+(p===100?' full':'')+'"><div class="rt-pct">'+p+'%</div><div class="rt-bar"><i style="width:'+p+'%"></i></div><div class="rt-msg">'+tier(p,core.length)+'</div><div class="rt-stats">تمت '+nd+' · فاتت '+nm+' · فاضل '+(core.length-nd-nm)+'</div></div>';
+  h+='<div class="card rt-sum'+(p===100?' full':'')+'"><div class="rt-pct">'+p+'%</div><div class="rt-bar"><i style="width:'+p+'%"></i></div><div class="rt-msg">'+tier(p,core.length)+'</div><div class="rt-stats">تمت '+nd+' · ما اتسجّلتش '+nm+' · فاضل '+(core.length-nd-nm)+'</div></div>';
   const row=i=>{
-    const isDone=!!done[i.id], ended=cur>=i.e, waiting=!isDone&&cur<i.s;
-    const cls=isDone?"done":(ended?"missed":(waiting?"wait":""));
-    const tag=(!isDone&&ended)?'<span class="rt-tag">فاتت</span>':'';
-    return '<div class="rt-item '+cls+'"><button class="rt-chk" data-item="'+i.id+'" aria-label="'+esc(i.n)+'" aria-pressed="'+isDone+'"'+(ended||waiting?' disabled':'')+'>'+CHECK+'</button><div><div class="rt-name">'+esc(i.n)+'</div>'+(i.det?'<div class="rt-det">'+esc(i.det)+'</div>':'')+'</div><div class="rt-time">'+fmt(i.s)+'<br>'+(i.e>=1440?'لحد 12:00 ص':'لحد '+fmt(i.e))+tag+'</div></div>';
+    const isDone=!!done[i.id], ended=cur>=i.e, waiting=!isDone&&cur<i.s, late=isDone&&done[i.id]===2;
+    const cls=isDone?"done":(ended?"late":(waiting?"wait":""));
+    let state="";
+    if(isDone&&late) state='<div class="rt-state"><span class="rt-tag late">اتسجّلت بعد الميعاد</span></div>';
+    else if(!isDone&&ended) state='<div class="rt-state"><span class="rt-tag">لسه ما اتسجّلتش</span><button class="rt-late-btn" data-late="'+i.id+'">عملتها في وقتها</button></div>';
+    return '<div class="rt-item '+cls+'"><button class="rt-chk" data-item="'+i.id+'" aria-label="'+esc(i.n)+'" aria-pressed="'+isDone+'"'+((!isDone&&(ended||waiting))?' disabled':'')+'>'+CHECK+'</button><div><div class="rt-name">'+esc(i.n)+'</div>'+(i.det?'<div class="rt-det">'+esc(i.det)+'</div>':'')+state+'</div><div class="rt-time">'+fmt(i.s)+'<br>'+(i.e>=1440?'لحد 12:00 ص':'لحد '+fmt(i.e))+'</div></div>';
   };
   h+='<div class="card">'+core.map(row).join("");
   if(bonus.length) h+='<div class="rt-sec">إضافي لو فيه وقت، مش داخل في النسبة</div>'+bonus.map(row).join("");
   h+='</div>';
-  h+='<div class="card"><div class="rt-pt"><span>الفجر<b>'+fmt(T.fajr).replace(/ .*/,"")+'</b></span><span>الظهر<b>'+fmt(T.dhuhr).replace(/ .*/,"")+'</b></span><span>العصر<b>'+fmt(T.asr).replace(/ .*/,"")+'</b></span><span>المغرب<b>'+fmt(T.maghrib).replace(/ .*/,"")+'</b></span><span>العشاء<b>'+fmt(T.isha).replace(/ .*/,"")+'</b></span></div></div>';
   body.innerHTML=h;
   if(confettiNext&&p===100){ confettiNext=false; confetti(); } else confettiNext=false;
 }
@@ -1054,6 +1122,16 @@ function touch(){ const d=nowD(), k=dk(d), r=dayRec(k,true); if(!r.mode) r.mode=
 document.addEventListener("click",e=>{
   const m=e.target.closest&&e.target.closest("#rtModes .rt-mode");
   if(m){ const r=touch(); r.mode=m.dataset.mode; S.lastMode=r.mode; r.pct=pctOf(r.mode,r.done,timesFor(dk(nowD()))); saveS(); render(); return; }
+  const l=e.target.closest&&e.target.closest("#rtBody .rt-late-btn");
+  if(l){
+    const r=touch(), id=l.dataset.late;
+    if(!r.done[id]){
+      r.done[id]=2;   // 2 = logged after its window, still counts fully
+      const T=timesFor(dk(nowD())); r.pct=pctOf(r.mode,r.done,T);
+      confettiNext=r.pct===100; saveS(); render();
+    }
+    return;
+  }
   const c=e.target.closest&&e.target.closest("#rtBody .rt-chk");
   if(c&&!c.disabled){
     const r=touch(), id=c.dataset.item; if(r.done[id]) delete r.done[id]; else r.done[id]=1;
