@@ -208,7 +208,25 @@ input[type=text],input[type=number],input[type=password],textarea{background:#0b
 @keyframes rtfall{to{transform:translateY(260px) rotate(540deg);opacity:0;}}
 @media(prefers-reduced-motion:reduce){.rt-conf span{animation:none;opacity:0;}}
 .range-switch{display:flex;gap:6px;margin:0 0 10px;direction:rtl}.range-switch button{flex:1;font:inherit;font-size:13px;font-weight:700;padding:8px 0;border-radius:12px;border:1px solid #6eb9de45;background:#0b2237;color:#bad1e1;cursor:pointer}.range-switch button.on{background:linear-gradient(135deg,#176753,#124e4b);color:#8effd9;border-color:#56f2bd88}
-.goal-left{margin-top:11px;padding-top:11px;border-top:1px solid #9cddc71f;}.gl-t{font-size:11px;font-weight:700;color:#9fe9cf;}.gl-v{font-size:13px;font-weight:700;color:#e9f9ff;margin-top:3px;line-height:1.8;}.meal-q{grid-column:1 / -1;margin-top:9px;padding:11px 12px;border:1px solid #56f2bd45;border-radius:14px;background:#0b2237;}.mq-t{font-size:12px;font-weight:700;line-height:1.7;color:#e9f9ff;}.mq-row{margin-top:9px;}.mq-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}.mq-opt{font-family:inherit;font-size:11px;font-weight:700;color:#d5e7e3;background:#183a46;border:1px solid #56f2bd45;border-radius:11px;padding:9px 11px;min-height:38px;cursor:pointer;}.mq-actions{display:flex;gap:8px;margin-top:9px;}.mq-est{font-family:inherit;font-size:11px;font-weight:700;color:#8effd9;background:transparent;border:1px solid #56f2bd60;border-radius:11px;padding:9px 12px;min-height:38px;cursor:pointer;}.mq-b{font-size:10px;color:#a4b7bc;margin-top:8px;line-height:1.7;}.inv-basis{font-size:11px;color:#a4b7bc;margin:0 0 6px;line-height:1.7;}</style>
+.goal-left{margin-top:11px;padding-top:11px;border-top:1px solid #9cddc71f;}.gl-t{font-size:11px;font-weight:700;color:#9fe9cf;}.gl-v{font-size:13px;font-weight:700;color:#e9f9ff;margin-top:3px;line-height:1.8;}.meal-q{grid-column:1 / -1;margin-top:9px;padding:11px 12px;border:1px solid #56f2bd45;border-radius:14px;background:#0b2237;}.mq-t{font-size:12px;font-weight:700;line-height:1.7;color:#e9f9ff;}.mq-row{margin-top:9px;}.mq-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}.mq-opt{font-family:inherit;font-size:11px;font-weight:700;color:#d5e7e3;background:#183a46;border:1px solid #56f2bd45;border-radius:11px;padding:9px 11px;min-height:38px;cursor:pointer;}.mq-actions{display:flex;gap:8px;margin-top:9px;}.mq-est{font-family:inherit;font-size:11px;font-weight:700;color:#8effd9;background:transparent;border:1px solid #56f2bd60;border-radius:11px;padding:9px 12px;min-height:38px;cursor:pointer;}.mq-b{font-size:10px;color:#a4b7bc;margin-top:8px;line-height:1.7;}.inv-basis{font-size:11px;color:#a4b7bc;margin:0 0 6px;line-height:1.7;}.hist-month{display:flex;align-items:center;gap:8px;width:100%;font-family:inherit;background:#0b2237;border:1px solid #6eadd433;border-radius:14px;padding:11px 12px;margin-bottom:8px;color:#edf9ff;cursor:pointer;min-height:46px;}
+.hm-name{font-size:13px;font-weight:700;}
+.hm-meta{font-size:11px;color:var(--muted);margin-inline-start:auto;}
+.hm-chev{width:16px;height:16px;color:var(--muted);transition:transform .2s;}
+.hist-month[aria-expanded=true] .hm-chev{transform:rotate(180deg);}
+.hist-days{padding:0 0 8px;}
+#historyList .day-item{padding:10px 12px;margin-bottom:7px;}
+.d-row1{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.d-date{font-size:12px;font-weight:700;color:#edf9ff;}
+.d-pills{display:flex;gap:6px;flex-wrap:wrap;}
+.d-pill{font-size:11px;font-weight:700;border-radius:9px;padding:4px 8px;background:#11232b;border:1px solid #9cddc71a;color:#bdd6e7;font-variant-numeric:tabular-nums;}
+.d-pill.green,.d-pill.rt.green{color:#71ffd0;}
+.d-pill.red,.d-pill.rt.red{color:#ffb9ab;}
+.d-pill.rt.amber{color:#ffd275;}
+.d-pill.none{color:var(--muted);font-weight:400;}
+.d-row2{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:5px;font-size:11px;color:#9db4c4;font-variant-numeric:tabular-nums;}
+.d-row3{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:3px;font-size:11px;color:#bdd6e7;font-variant-numeric:tabular-nums;}
+.d-row2 .dim{color:var(--muted);}
+</style>
 </head>
 <body>
 
@@ -675,40 +693,53 @@ function routineDays(){
 }
 const RT_MODE_NAMES={normal:"عادي",busy:"زحمة",friday:"جمعة",off:"إجازة البيت"};
 function rtLevel(p){ return p>=75?"green":(p>=50?"amber":"red"); }
-function renderHistory(){
-  const list = document.getElementById("historyList");
-  const rd = routineDays(), t = today();
-  const rkeys = Object.keys(rd).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&k<t&&rd[k]&&rd[k].mode);
-  const keys = Array.from(new Set(Object.keys(state.days).filter(k=>k<t).concat(rkeys))).sort().reverse();
-  if(!keys.length){ list.innerHTML = '<div class="empty">لسه مفيش أيام سابقة</div>'; return; }
-  let html = "";
-  for(const k of keys){
-    const dt = new Date(k+"T12:00:00");
-    const name = dt.toLocaleDateString("ar-EG",{weekday:"long", day:"numeric", month:"long"});
-    let head, sub = "";
-    if(state.days[k]){
-      const net = state.days[k].finalNet ?? dayNet(k);
-      const out = (state.days[k].finalBmr ?? state.settings.bmr ?? 0) + (state.days[k].burn || 0);
-      const c = net>=0?"green":"red";
-      head = '<span class="'+c+'"><i class="hdot"></i>'+fmt(net)+' عجز</span>';
-      sub = '<div class="d-sub"><span>اتاكل: '+fmt(dayEaten(k))+'</span><span>احترق: '+fmt(out)+'</span></div>';
-      const dm=sumMacros(dayEntries(k));
-      if(dm.any){
-        sub += '<div class="d-macros"><div class="macros-day">الإجمالي</div>'+macroLine(dayEntries(k));
-        sub += '</div>';
-      }
-    }else{
-      head = '<span class="hnone">من غير أكل مسجل</span>';
-    }
-    let rt = "";
-    const r = rd[k];
-    if(r&&r.mode){
-      const p = Math.max(0,Math.min(100,Math.round(Number(r.pct)||0))), c = rtLevel(p);
-      rt = '<div class="d-rt '+c+'"><span><i class="hdot"></i>الروتين: '+p+'% · '+(RT_MODE_NAMES[r.mode]||"")+'</span><span class="hbar"><i style="width:'+p+'%"></i></span></div>';
-    }
-    html += '<div class="day-item"><div class="d-head"><span>'+name+'</span>'+head+'</div>'+sub+rt+'</div>';
+const AR_MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+let histOpen=null;   // "" = all months closed, otherwise the month kept open
+function dayCard(k,rd){
+  const dt=new Date(k+"T12:00:00");
+  const name=dt.toLocaleDateString("ar-EG",{weekday:"long",day:"numeric"});
+  let pills="",row2="",row3="";
+  if(state.days[k]){
+    const net=state.days[k].finalNet??dayNet(k);
+    const out=(state.days[k].finalBmr??state.settings.bmr??0)+(state.days[k].burn||0);
+    pills+='<span class="d-pill '+(net>=0?"green":"red")+'">'+fmt(net)+' عجز</span>';
+    row2+='<span>اتاكل '+fmt(dayEaten(k))+'</span><span>احترق '+fmt(out)+'</span>';
+    const dm=sumMacros(dayEntries(k));
+    if(dm.any) row3+='<span>بروتين '+fmt(dm.t.protein)+'</span><span>كارب '+fmt(dm.t.carbs)+'</span><span>دهون '+fmt(dm.t.fat)+'</span><span>سكر '+fmt(dm.t.sugar)+'</span>'+(dm.missing?'<span class="dim">بدون تفاصيل بعض الوجبات</span>':'');
+  }else{
+    pills+='<span class="d-pill none">من غير أكل مسجل</span>';
   }
-  list.innerHTML = html;
+  const r=rd[k];
+  if(r&&r.mode){
+    const p=Math.max(0,Math.min(100,Math.round(Number(r.pct)||0)));
+    pills+='<span class="d-pill rt '+rtLevel(p)+'">روتين '+p+'% · '+(RT_MODE_NAMES[r.mode]||"")+'</span>';
+  }
+  return '<div class="day-item"><div class="d-row1"><span class="d-date">'+name+'</span><span class="d-pills">'+pills+'</span></div>'+(row2?'<div class="d-row2">'+row2+'</div>':'')+(row3?'<div class="d-row3">'+row3+'</div>':'')+'</div>';
+}
+function renderHistory(){
+  const list=document.getElementById("historyList");
+  const rd=routineDays(), t=today();
+  const rkeys=Object.keys(rd).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&k<t&&rd[k]&&rd[k].mode);
+  const keys=Array.from(new Set(Object.keys(state.days).filter(k=>k<t).concat(rkeys))).sort().reverse();
+  if(!keys.length){ list.innerHTML='<div class="empty">لسه مفيش أيام سابقة</div>'; return; }
+  const groups={};
+  for(const k of keys){ const m=k.slice(0,7); (groups[m]=groups[m]||[]).push(k); }
+  const months=Object.keys(groups).sort().reverse();
+  if(histOpen===null||(histOpen&&!groups[histOpen])) histOpen=months[0];
+  let html="";
+  for(const m of months){
+    const open=m===histOpen, parts=m.split("-");
+    html+='<div class="hist-month-wrap"><button type="button" class="hist-month" data-month="'+m+'" aria-expanded="'+open+'">'
+      +'<span class="hm-name">'+AR_MONTHS[+parts[1]-1]+' '+parts[0]+'</span>'
+      +'<span class="hm-meta">'+groups[m].length+' يوم مسجّل</span>'
+      +'<svg class="glyph hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
+      +'</button><div class="hist-days"'+(open?'':' hidden')+'>'+groups[m].map(k=>dayCard(k,rd)).join("")+'</div></div>';
+  }
+  list.innerHTML=html;
+  list.querySelectorAll(".hist-month").forEach(b=>b.addEventListener("click",()=>{
+    histOpen = (b.dataset.month===histOpen) ? "" : b.dataset.month;
+    renderHistory();
+  }));
 }
 
 function renderAll(){
