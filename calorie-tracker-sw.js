@@ -1,7 +1,7 @@
 // Service worker لتطبيق عداد العجز اليومي
 // يخزن واجهة التطبيق (app shell) عشان تشتغل من غير نت.
 // طلبات Gemini API بتفضل محتاجة نت (network-only).
-const CACHE = "caldef-shell-v10";
+const CACHE = "caldef-shell-v11";
 const SHELL = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (e) => {
