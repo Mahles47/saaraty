@@ -1414,6 +1414,12 @@ function plan(mode,T){
     P("walk1","المشي الأول (الصبح)",380,540,"8 كم، حاول لو فيه وقت",true),
     P("english","إنجليزي من التطبيق",360,1440,"10 دقايق لو فيه وقت",true),
     P("walk2","المشي التاني (العصر)",T.asr+45,T.maghrib,"8 كم، أول حاجة تتسيب",true)];
+  if(mode==="off") return [
+    fajr,resF(480),am(510),
+    P("english","إنجليزي من التطبيق",360,1440,"20 دقيقة"),
+    dhuhr,asr,resA,
+    mag,isha,resI,
+    P("rus","روسي",T.isha,1320,"15 دقيقة بتايمر")];
   if(mode==="friday") return [
     fajr,resF(T.dhuhr),am(T.dhuhr),
     P("dhuhr","صلاة الجمعة وأذكارها",T.dhuhr,T.asr,"على ميعاد المسجد"),
